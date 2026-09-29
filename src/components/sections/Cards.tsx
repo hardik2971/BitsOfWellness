@@ -71,6 +71,26 @@ export function ArticleTeaser({ post }: { post: Post }) {
  * own consented photos (never stock or AI images) before publishing.
  */
 export function StoryCover({ story, className = "" }: { story: Story; className?: string }) {
+  // Until real, consented before/after photos exist, show the member's illustrative
+  // food scene instead of a before/after layout (never fake a transformation).
+  if (!(story.beforePhoto && story.afterPhoto) && story.scene) {
+    return (
+      <div className={`relative overflow-hidden bg-leaf-100 ${className}`}>
+        <Photo
+          src={story.scene}
+          alt={`The kind of home meal ${story.name}'s plan was built around`}
+          className="absolute inset-0"
+          rounded="rounded-none"
+          sizes="(min-width: 1024px) 400px, 92vw"
+        />
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
+        <p className="absolute right-3 top-3 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-white">−{story.lost}</p>
+        <p className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink">
+          {story.days} days on the plan
+        </p>
+      </div>
+    );
+  }
   return (
     <div className={`relative grid grid-cols-2 gap-1 overflow-hidden bg-leaf-100 ${className}`}>
       <figure className="relative">

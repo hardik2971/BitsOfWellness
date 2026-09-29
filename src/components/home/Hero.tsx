@@ -11,7 +11,7 @@ export function HomeHero() {
       <div aria-hidden="true" className="absolute -left-40 top-1/3 size-[520px] rounded-full bg-leaf-700/40 blur-3xl" />
       <div className="container-x relative grid items-center gap-12 py-14 md:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-6 lg:py-24">
         <div>
-          <h1 id="hero-title" className="display-xl max-w-[12ch] text-white">
+          <h1 id="hero-title" className="display-xl max-w-[13ch] text-white !text-[clamp(2.3rem,1.4rem+3.4vw,4.25rem)]">
             Lose weight on the food you grew up eating.
           </h1>
           <p className="lead mt-6 max-w-xl text-leaf-200">

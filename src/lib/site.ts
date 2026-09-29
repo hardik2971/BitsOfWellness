@@ -65,5 +65,9 @@ export const mainNav: NavItem[] = [
     ],
   },
   // Placeholder destination — replace with your marketplace URL.
-  { label: "Marketplace", href: "https://www.google.com/", external: true },
+  {
+    label: "Marketplace",
+    href: "https://marketplace-bitsofwellness.vercel.app",
+    external: true,
+  },
 ];

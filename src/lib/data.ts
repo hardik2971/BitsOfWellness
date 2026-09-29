@@ -299,6 +299,8 @@ export type Story = {
    */
   beforePhoto?: string;
   afterPhoto?: string;
+  /** Illustrative scene (food/kitchen, no people) shown until real before/after photos are added. */
+  scene?: string;
 };
 
 export const stories: Story[] = [

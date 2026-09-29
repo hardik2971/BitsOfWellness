@@ -6,7 +6,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { HomeHero } from "@/components/home/Hero";
 import { PlateMethod } from "@/components/home/PlateMethod";
 import { DayOnPlan, Nutrients } from "@/components/home/Nutrition";
-import { HowItWorks, ProgramRows, ToolsTeaser, Voices } from "@/components/home/Programs";
+import { HowItWorks, ProgramRows, Voices } from "@/components/home/Programs";
+import { SuccessStories } from "@/components/home/SuccessStories";
 import { InstagramFeed } from "@/components/home/InstagramFeed";
 import { ClosingCta, HomeFaq, Journal } from "@/components/home/Closing";
 
@@ -38,7 +39,7 @@ export default function HomePage() {
       <ProgramRows />
       <HowItWorks />
       <Voices />
-      <ToolsTeaser />
+      <SuccessStories />
       <InstagramFeed />
       <Journal />
       <HomeFaq faqs={generalFaqs} />

@@ -104,13 +104,15 @@ export function ContactCta() {
 /* Stats row                                                            */
 /* ------------------------------------------------------------------ */
 
-export function StatsRow({ className = "", tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
+export function StatsRow({ className = "", tone = "light" }: { className?: string; tone?: "light" | "dark" | "brand" }) {
+  const label = tone === "dark" ? "text-leaf-200" : tone === "brand" ? "text-ink-2" : "text-muted";
+  const value = tone === "dark" ? "text-white" : tone === "brand" ? "text-brand-600" : "text-ink";
   return (
     <dl className={`grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5 ${className}`}>
       {stats.map((s) => (
         <div key={s.label} className="flex flex-col-reverse">
-          <dt className={`mt-1 text-sm ${tone === "dark" ? "text-leaf-200" : "text-muted"}`}>{s.label}</dt>
-          <dd className={`display-md ${tone === "dark" ? "text-white" : "text-ink"}`}>{s.value}</dd>
+          <dt className={`mt-1 text-sm ${label}`}>{s.label}</dt>
+          <dd className={`display-md ${value}`}>{s.value}</dd>
         </div>
       ))}
     </dl>

@@ -13,7 +13,7 @@ type Variant = "haldi" | "mint" | "brand" | "outline" | "dark" | "light" | "ghos
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  haldi: "bg-brand-500 text-ink hover:bg-brand-400 shadow-soft",
+  haldi: "bg-brand-500 text-white hover:bg-brand-400 shadow-soft",
   mint: "bg-leaf-300 text-ink hover:bg-leaf-400",
   brand: "bg-brand-700 text-white hover:bg-brand-800",
   outline: "border-2 border-ink/80 bg-transparent text-ink hover:bg-ink hover:text-white",
