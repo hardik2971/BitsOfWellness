@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+/*
+ * Bites Of Wellness design tokens — "the family kitchen".
+ * Palette is taken from the logo: curry-leaf green, leaf green, soft lime and
+ * haldi orange on a clean white base. Contrast notes (WCAG AA):
+ *   ink on white ............ 15:1
+ *   ink on brand-500 (CTA) .. 4.9:1
+ *   brand-700 on white ...... 5.3:1 (small orange text/links)
+ *   brand-600 ............... large text only (≥ 3:1)
+ *   white/lime on ink ....... ≥ 11:1
+ */
+@theme {
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+
+  /* Haldi orange — the "Of" in the logo */
+  --color-brand-50: #fff7ec;
+  --color-brand-100: #ffecd2;
+  --color-brand-200: #ffd6a3;
+  --color-brand-300: #ffb866;
+  --color-brand-400: #fb9a2e;
+  --color-brand-500: #f5840c;
+  --color-brand-600: #d46a00;
+  --color-brand-700: #a95300;
+  --color-brand-800: #874200;
+
+  /* Greens — the leaf mark and "Wellness" */
+  --color-leaf-100: #f1f8e6;
+  --color-leaf-200: #e3f1cf;
+  --color-leaf-300: #cfe8ad;
+  --color-leaf-400: #b5da84;
+  --color-leaf-500: #7fbf3f;
+  --color-leaf-600: #3f8a1c;
+  --color-leaf-700: #2b6b12;
+  --color-leaf-900: #0b2a0b;
+
+  /* Surfaces & text */
+  --color-cream: #f4f8ee; /* pale leaf wash used for alternating sections */
+  --color-cream-2: #e9f1dd;
+  --color-ink: #123b12; /* curry-leaf green: text + dark sections */
+  --color-ink-2: #2e4a2a;
+  --color-muted: #526152;
+  --color-line: #dfe7d4;
+
+  --radius-photo: 1.75rem;
+
+  --shadow-card: 0 1px 2px rgb(18 59 18 / 0.05), 0 10px 30px -12px rgb(18 59 18 / 0.18);
+  --shadow-soft: 0 20px 50px -20px rgb(245 132 12 / 0.45);
+
+  --animate-marquee: marquee 45s linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+/* Instagram story progress bar (duration set inline). Kept outside @theme so
+   Tailwind always emits it — its animationend drives the slider. */
+@keyframes ig-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* Hero thali hotspots: slow, soft ripple (two rings staggered by half a cycle) */
+@keyframes hotspot-wave {
+  0% { transform: scale(0.6); opacity: 0; }
+  15% { opacity: 0.45; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.hotspot-wave {
+  animation: hotspot-wave 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    /* .ig-progress is exempt: it only runs after the viewer presses play, and
+       its animationend drives the slider timing. */
+    *:not(.ig-progress), *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Type scale — condensed, heavy display cut for headlines */
+  .display-xl {
+    font-size: clamp(2.6rem, 1.5rem + 4.6vw, 5.25rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+  .display-lg {
+    font-size: clamp(2.1rem, 1.4rem + 2.9vw, 3.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    font-weight: 680;
+  }
+  .display-md {
+    font-size: clamp(1.7rem, 1.2rem + 1.9vw, 2.6rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 650;
+  }
+  .display-sm {
+    font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 650;
+  }
+  .lead {
+    @apply text-base leading-7 sm:text-lg sm:leading-8;
+  }
+
+  /* Legacy helper kept for inner pages: soft leaf wash */
+  .glow-peach {
+    background:
+      radial-gradient(55% 60% at 100% 0%, rgb(207 232 173 / 0.55) 0%, transparent 70%),
+      var(--color-cream);
+  }
+  .bg-forest {
+    background-color: var(--color-ink);
+    color: #fff;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Article typography for blog / story detail pages */
+  .prose-article {
+    @apply text-[16px] leading-[1.8] text-ink-2 sm:text-[17px];
+  }
+  /* :where() keeps specificity low so utility classes always win */
+  .prose-article :where(h2) {
+    @apply mt-12 mb-3 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem];
+  }
+  .prose-article :where(h3) {
+    @apply mt-8 mb-2 text-lg font-semibold text-ink;
+  }
+  .prose-article :where(p) {
+    @apply my-4;
+  }
+  .prose-article :where(ul:not(.not-prose *)) {
+    @apply my-4 list-disc space-y-2 pl-6 marker:text-leaf-600;
+  }
+  .prose-article :where(ol) {
+    @apply my-4 list-decimal space-y-2 pl-6;
+  }
+  .prose-article :where(p a) {
+    @apply font-medium text-brand-700 underline underline-offset-2;
+  }
+  .prose-article :where(blockquote) {
+    @apply my-8 rounded-2xl border-l-4 border-leaf-600 bg-leaf-100 px-6 py-5 text-lg text-ink;
+  }
+}
