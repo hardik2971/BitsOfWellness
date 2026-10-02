@@ -15,6 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/experts", 0.7],
     ["/success-stories", 0.7],
     ["/blog", 0.7],
+    ["/terms", 0.3],
+    ["/privacy", 0.3],
   ];
   return [
     ...staticRoutes.map(([path, priority]) => ({

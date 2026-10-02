@@ -123,8 +123,8 @@ export function Footer() {
             © {new Date().getFullYear()} {site.legalName}. Our plans support, and never replace, advice from your doctor.
           </p>
           <ul className="flex gap-5">
-            <li><Link href="/pricing#faq" className="hover:text-ink">Terms</Link></li>
-            <li><Link href="/pricing#faq" className="hover:text-ink">Privacy</Link></li>
+            <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>
+            <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
           </ul>
         </div>
       </div>

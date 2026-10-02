@@ -149,8 +149,12 @@ export function LeadForm() {
             </button>
             <p className="mt-4 text-center text-sm leading-6 text-muted">
               Free 20-minute call, no payment needed. By booking you agree to our{" "}
-              <Link href="/pricing#faq" className="font-semibold text-ink underline underline-offset-2 hover:text-brand-700">
-                terms and conditions
+              <Link href="/terms" className="font-semibold text-ink underline underline-offset-2 hover:text-brand-700">
+                terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="font-semibold text-ink underline underline-offset-2 hover:text-brand-700">
+                privacy policy
               </Link>
               .
             </p>

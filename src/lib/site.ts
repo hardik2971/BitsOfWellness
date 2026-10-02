@@ -21,10 +21,10 @@ export const site = {
   whatsappHref: "https://wa.me/919000000000",
   email: "hello@bitesofwellness.example",
   // Your Instagram username (without @). Override with NEXT_PUBLIC_INSTAGRAM_USERNAME.
-  instagramHandle: `@${process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME ?? "bitesofwellness"}`,
+  instagramHandle: `@${process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME ?? "bitsofwellness"}`,
   social: {
     facebook: "https://www.facebook.com/",
-    instagram: `https://www.instagram.com/${process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME ?? "bitesofwellness"}/`,
+    instagram: `https://www.instagram.com/${process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME ?? "bitsofwellness"}/`,
     youtube: "https://www.youtube.com/",
     linkedin: "https://www.linkedin.com/",
   },
