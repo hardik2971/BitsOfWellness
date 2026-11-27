@@ -1,12 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
+import { postComment } from "@/app/actions";
 import { buttonClass } from "@/components/ui/Button";
 import { fieldClass, hintClass, labelClass } from "@/components/tools/fields";
 
-export function ReplyForm() {
+/** Blog / story comment form. Comments wait in the admin panel (Engagement → Blog Comments) until approved. */
+export function ReplyForm({ slug }: { slug: string }) {
   const id = useId();
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
   const check = "size-5 shrink-0 rounded accent-ink";
 
   return (
@@ -21,10 +25,20 @@ export function ReplyForm() {
         className="mt-6 grid gap-5 text-[15px] sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setSent(true);
-          e.currentTarget.reset();
+          const form = e.currentTarget;
+          const data = new FormData(form);
+          setError(null);
+          start(async () => {
+            const res = await postComment(data);
+            if (res.ok) {
+              setSent(true);
+              form.reset();
+            } else setError(res.error);
+          });
         }}
       >
+        <input type="hidden" name="slug" value={slug} />
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <div>
           <label htmlFor={`${id}-n`} className={labelClass}>Name</label>
           <input id={`${id}-n`} name="name" required autoComplete="name" className={`${fieldClass} mt-2`} />
@@ -46,20 +60,16 @@ export function ReplyForm() {
         </div>
         <div className="space-y-1 sm:col-span-2">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ink-2">
-            <input type="checkbox" name="notify-comments" className={check} />
-            Email me when someone replies
-          </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ink-2">
             <input type="checkbox" name="notify-posts" className={check} />
             Email me when a new article is published
           </label>
         </div>
         <div className="sm:col-span-2">
-          <button type="submit" className={buttonClass("dark", "md")}>
-            Post comment
+          <button type="submit" disabled={pending} className={buttonClass("dark", "md", "disabled:opacity-60")}>
+            {pending ? "Posting…" : "Post comment"}
           </button>
-          <p role="status" aria-live="polite" className={sent ? "mt-4 font-medium text-leaf-700" : "sr-only"}>
-            {sent ? "Thanks, your comment is posted. It will appear here once our team has checked it." : ""}
+          <p role="status" aria-live="polite" className={sent || error ? "mt-4 font-medium text-leaf-700" : "sr-only"}>
+            {sent ? "Thanks, your comment is posted. It will appear here once our team has checked it." : error ?? ""}
           </p>
         </div>
       </form>

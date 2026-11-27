@@ -154,7 +154,7 @@ export default function ProgramsPage() {
                 </dd>
               </div>
             </dl>
-            <BulletList className="mt-8" items={["No calorie counting", "No supplements or powders", "Cheat meals planned in"]} />
+            <BulletList className="mt-8" items={["No calorie counting", "Shakes optional, never required", "Cheat meals planned in"]} />
             <LinkButton href="/weight-loss" variant="dark" className="mt-10">
               See the weight loss program
             </LinkButton>

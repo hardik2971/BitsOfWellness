@@ -80,7 +80,7 @@ export const pricingFaqs: Faq[] = [
   { q: "What does the plan include?", a: "A personalised diet plan, a dedicated coach, app access, workout videos and regular progress reviews." },
   {
     q: "Are the plans safe?",
-    a: "Yes. Plans avoid crash dieting, starvation and supplements, and are built on balanced home-cooked meals.",
+    a: "Yes. Plans avoid crash dieting and starvation, and are built on balanced home-cooked meals. Shakes and supplements are optional — your coach only suggests them if they suit you.",
   },
 ];
 

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { site } from "@/lib/site";
 import { absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
 import { getStory, stories, type Story } from "@/lib/data";
-import { ArticleLayout } from "@/components/article/ArticleLayout";
+import { ArticleLayout, type ApprovedComment } from "@/components/article/ArticleLayout";
+import { adminGet } from "@/lib/admin-api";
 import { StoryCard, StoryCover } from "@/components/sections/Cards";
 import { ContactCta } from "@/components/sections/Common";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -12,6 +13,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 type Params = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
+// Re-check approved comments from the admin panel at most every 5 minutes.
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return stories.map((s) => ({ slug: s.slug }));
@@ -68,6 +71,8 @@ function MoreStories({ current }: { current: string }) {
 export default async function StoryPage({ params }: Params) {
   const story = getStory((await params).slug);
   if (!story) notFound();
+  const thread = `story-${story.slug}`;
+  const comments = (await adminGet<ApprovedComment[]>(`/comments?slug=${thread}`)) ?? [];
 
   const ld = {
     "@context": "https://schema.org",
@@ -106,6 +111,7 @@ export default async function StoryPage({ params }: Params) {
         intro={[story.excerpt]}
         sections={story.sections}
         quote={story.quote}
+        discussion={{ slug: thread, comments }}
       />
       <MoreStories current={story.slug} />
       <ContactCta />

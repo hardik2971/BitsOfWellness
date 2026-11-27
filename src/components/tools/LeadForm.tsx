@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
+import { bookConsultation } from "@/app/actions";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/Button";
 import { Check } from "@/components/ui/Icons";
@@ -19,11 +21,14 @@ const messages: Record<FieldName, string> = {
 };
 const order: FieldName[] = ["name", "phone", "email", "city", "age", "gender"];
 
-/** Consultation lead form. Wire the submit handler to your CRM/API. */
+/** Consultation lead form. Saved as a CONSULTATION request in the admin panel (Requests & Bookings). */
 export function LeadForm() {
   const id = useId();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const page = usePathname();
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -43,8 +48,15 @@ export function LeadForm() {
       first.focus();
       return;
     }
-    const phone = String(new FormData(form).get("phone") ?? "");
-    setSentTo(`+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+    const data = new FormData(form);
+    data.set("page", page);
+    const phone = String(data.get("phone") ?? "");
+    setFailed(null);
+    start(async () => {
+      const res = await bookConsultation(data);
+      if (res.ok) setSentTo(`+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+      else setFailed(res.error);
+    });
   };
 
   const describe = (name: FieldName, hint?: string) => {
@@ -144,8 +156,14 @@ export function LeadForm() {
           </fieldset>
 
           <div className="sm:col-span-2">
-            <button type="submit" className={buttonClass("haldi", "lg", "mt-1 w-full !shadow-none")}>
-              Book my free consultation
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+            {failed ? (
+              <p role="alert" className={`${errorClass} mb-3`}>
+                {failed}
+              </p>
+            ) : null}
+            <button type="submit" disabled={pending} className={buttonClass("haldi", "lg", "mt-1 w-full !shadow-none disabled:opacity-60")}>
+              {pending ? "Booking…" : "Book my free consultation"}
             </button>
             <p className="mt-4 text-center text-sm leading-6 text-muted">
               Free 20-minute call, no payment needed. By booking you agree to our{" "}

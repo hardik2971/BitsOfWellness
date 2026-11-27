@@ -71,7 +71,7 @@ const included = [
 const notIncluded = [
   "Calorie counting or weighing every roti",
   "A gym membership",
-  "Supplements, powders or meal replacements",
+  "Compulsory shakes, powders or supplements",
   "Separate meals cooked just for you",
 ];
 

@@ -1,0 +1,108 @@
+"use server";
+
+import { AdminApiError, adminPost } from "@/lib/admin-api";
+
+/**
+ * Server actions behind every website form. Each one forwards to the admin panel's
+ * /api/v1 (the same endpoints the mobile app uses), so website orders, bookings,
+ * sign-ups and comments show up in the admin panel next to app activity.
+ */
+
+export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
+
+const PHONE = /^[6-9]\d{9}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const str = (v: FormDataEntryValue | null, max = 500) => String(v ?? "").trim().slice(0, max);
+
+/** Hidden "website" field: humans leave it empty, simple bots fill it in. */
+const isBot = (form: FormData) => str(form.get("website")) !== "";
+
+async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await fn() };
+  } catch (e) {
+    if (e instanceof AdminApiError) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: "Something went wrong. Please try again." };
+  }
+}
+
+// ------------------------------------------------------------------ Marketplace
+
+export type CheckoutInput = {
+  name: string;
+  phone: string;
+  address: string;
+  items: { productId: string; qty: number }[];
+  website?: string;
+};
+
+export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ orderNo: string; total: number }>> {
+  if (input.website) return { ok: true, data: { orderNo: "", total: 0 } };
+  const name = input.name.trim().slice(0, 100);
+  const phone = input.phone.replace(/\D/g, "");
+  const address = input.address.trim().slice(0, 500);
+  if (!name) return { ok: false, error: "Enter your name." };
+  if (!PHONE.test(phone)) return { ok: false, error: "Enter a 10-digit Indian mobile number." };
+  if (address.length < 10) return { ok: false, error: "Enter your full delivery address with pincode." };
+  const items = input.items
+    .map((i) => ({ productId: Number(i.productId), qty: Math.min(50, Math.max(1, Math.round(i.qty))) }))
+    .filter((i) => Number.isInteger(i.productId));
+  if (!items.length) return { ok: false, error: "Your cart is empty." };
+  // Prices are always recalculated by the admin from its database.
+  return run(() =>
+    adminPost<{ orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE" }),
+  );
+}
+
+// ------------------------------------------------------------------ Consultation lead form
+
+export async function bookConsultation(form: FormData): Promise<ActionResult> {
+  if (isBot(form)) return { ok: true };
+  const phone = str(form.get("phone")).replace(/\D/g, "");
+  const name = str(form.get("name"), 100);
+  const email = str(form.get("email"), 191);
+  if (!name || !PHONE.test(phone)) return { ok: false, error: "Check your name and mobile number." };
+  if (email && !EMAIL.test(email)) return { ok: false, error: "Check your email address." };
+  const details = [
+    `City: ${str(form.get("city"), 100)}`,
+    `Age: ${str(form.get("age"), 3)}`,
+    `Gender: ${str(form.get("gender"), 20)}`,
+    `Page: ${str(form.get("page"), 100)}`,
+  ].join("\n");
+  return run(async () => {
+    await adminPost("/requests", {
+      phone, name, email, type: "CONSULTATION", subject: "Free consultation (website)", details, source: "WEBSITE",
+    });
+    return undefined;
+  });
+}
+
+// ------------------------------------------------------------------ Newsletter
+
+export async function subscribeNewsletter(form: FormData): Promise<ActionResult> {
+  if (isBot(form)) return { ok: true };
+  const email = str(form.get("email"), 191);
+  if (!EMAIL.test(email)) return { ok: false, error: "Check your email address." };
+  return run(async () => {
+    await adminPost("/newsletter", { email, source: "WEBSITE" });
+    return undefined;
+  });
+}
+
+// ------------------------------------------------------------------ Blog comments
+
+export async function postComment(form: FormData): Promise<ActionResult> {
+  if (isBot(form)) return { ok: true };
+  const postSlug = str(form.get("slug"), 191);
+  const name = str(form.get("name"), 100);
+  const email = str(form.get("email"), 191);
+  const body = str(form.get("comment"), 3000);
+  if (!name || !EMAIL.test(email) || body.length < 2) return { ok: false, error: "Fill in your name, email and comment." };
+  return run(async () => {
+    await adminPost("/comments", { postSlug, name, email, body });
+    if (form.get("notify-posts")) await adminPost("/newsletter", { email, source: "WEBSITE" }).catch(() => undefined);
+    return undefined;
+  });
+}

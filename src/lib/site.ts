@@ -64,10 +64,5 @@ export const mainNav: NavItem[] = [
       { label: "Macro Calculator", href: "/fat-to-fit#macro-calculator" },
     ],
   },
-  // Placeholder destination — replace with your marketplace URL.
-  {
-    label: "Marketplace",
-    href: "https://marketplace-bitsofwellness.vercel.app",
-    external: true,
-  },
+  { label: "Marketplace", href: "/marketplace" },
 ];

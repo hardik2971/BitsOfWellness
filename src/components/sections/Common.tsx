@@ -124,7 +124,7 @@ export function StatsRow({ className = "", tone = "light" }: { className?: strin
 /* ------------------------------------------------------------------ */
 
 export function TrustStrip({ title }: { title?: string }) {
-  const items = ["Certified nutritionists", "Doctor-reviewed plans", "Home-cooked Indian meals", "No supplements", "Your data stays private"];
+  const items = ["Certified nutritionists", "Doctor-reviewed plans", "Home-cooked Indian meals", "Supplements optional", "Your data stays private"];
   return (
     <div>
       {title ? <p className="display-sm max-w-3xl text-ink">{title}</p> : null}

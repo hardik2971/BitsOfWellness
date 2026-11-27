@@ -1,10 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
+import { subscribeNewsletter } from "@/app/actions";
 
-/** Weekly recipe email sign-up. Wire the submit handler to your email provider. */
+/** Weekly recipe email sign-up. Saved in the admin panel under Customers → Newsletter. */
 export function Newsletter() {
   const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
   const id = useId();
 
   return (
@@ -15,16 +18,26 @@ export function Newsletter() {
         className="mt-5"
         onSubmit={(e) => {
           e.preventDefault();
-          setDone(true);
-          e.currentTarget.reset();
+          const form = e.currentTarget;
+          const data = new FormData(form);
+          setError(null);
+          start(async () => {
+            const res = await subscribeNewsletter(data);
+            if (res.ok) {
+              setDone(true);
+              form.reset();
+            } else setError(res.error);
+          });
         }}
       >
         <label htmlFor={id} className="sr-only">
           Email address
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <input
             id={id}
+            name="email"
             type="email"
             required
             autoComplete="email"
@@ -33,13 +46,14 @@ export function Newsletter() {
           />
           <button
             type="submit"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-7 text-[15px] font-semibold text-white hover:bg-leaf-900"
+            disabled={pending}
+            className="disabled:opacity-60 inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-7 text-[15px] font-semibold text-white hover:bg-leaf-900"
           >
-            Subscribe
+            {pending ? "Subscribing…" : "Subscribe"}
           </button>
         </div>
         <p role="status" aria-live="polite" className="mt-3 min-h-5 text-sm font-medium text-leaf-700">
-          {done ? "Subscribed. Your first recipe arrives on Sunday." : ""}
+          {done ? "Subscribed. Your first recipe arrives on Sunday." : error ?? ""}
         </p>
       </form>
     </div>

@@ -16,7 +16,7 @@ export function HomeHero() {
           </h1>
           <p className="lead mt-6 max-w-xl text-leaf-200">
             Personal nutrition coaches who plan around dal, roti and your family&apos;s recipes. No crash diets, no
-            powders, no giving up the Sunday paratha.
+            compulsory shakes, no giving up the Sunday paratha.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <LinkButton href="/pricing#book" variant="haldi" size="lg">

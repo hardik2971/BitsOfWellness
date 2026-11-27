@@ -142,8 +142,8 @@ export default function FatToFitPage() {
               What the 100 days look like
             </h2>
             <p className="lead mt-5 max-w-md text-muted">
-              Four phases, each with one job. You eat the food your family cooks the whole way through, with no powders
-              and no crash days.
+              Four phases, each with one job. You eat the food your family cooks the whole way through, with no compulsory
+              shakes and no crash days.
             </p>
           </div>
           <ol className="border-b border-line">

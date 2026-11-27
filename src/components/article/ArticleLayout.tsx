@@ -7,6 +7,8 @@ import { Avatar } from "@/components/ui/Photo";
 import { LinkButton } from "@/components/ui/Button";
 import { ReplyForm } from "./ReplyForm";
 
+export type ApprovedComment = { id: number; name: string; body: string; createdAt: string };
+
 export type ArticleSection = { heading: string; body: string[]; list?: string[] };
 
 export function slugify(s: string) {
@@ -27,9 +29,11 @@ type Props = {
   sections: ArticleSection[];
   quote?: string;
   children?: ReactNode;
+  /** Comment thread key (stored with each comment in the admin panel) and its approved comments. */
+  discussion: { slug: string; comments: ApprovedComment[] };
 };
 
-export function ArticleLayout({ backHref, backLabel, title, date, tags, cover, author, reviewer, readMins, intro, sections, quote, children }: Props) {
+export function ArticleLayout({ backHref, backLabel, title, date, tags, cover, author, reviewer, readMins, intro, sections, quote, children, discussion }: Props) {
   return (
     <article>
       <header className="bg-cream pb-12 pt-6">
@@ -133,7 +137,25 @@ export function ArticleLayout({ backHref, backLabel, title, date, tags, cover, a
             our team? <Link href="/pricing#book">Speak to a {site.name} coach</Link>.
           </p>
 
-          <ReplyForm />
+          {discussion.comments.length ? (
+            <section aria-labelledby="comments-title" className="not-prose mt-14">
+              <h2 id="comments-title" className="display-sm text-ink">
+                {discussion.comments.length} {discussion.comments.length === 1 ? "comment" : "comments"}
+              </h2>
+              <ol className="mt-6 space-y-5">
+                {discussion.comments.map((c) => (
+                  <li key={c.id} className="rounded-2xl border border-line p-5">
+                    <p className="font-semibold text-ink">
+                      {c.name} <span className="ml-2 text-sm font-normal text-muted">{formatDate(c.createdAt.slice(0, 10))}</span>
+                    </p>
+                    <p className="mt-2 whitespace-pre-line text-[15px] leading-7 text-ink-2">{c.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          <ReplyForm slug={discussion.slug} />
         </div>
       </div>
     </article>
