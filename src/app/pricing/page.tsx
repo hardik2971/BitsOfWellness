@@ -3,8 +3,9 @@ import Image from "next/image";
 import { site } from "@/lib/site";
 import { breadcrumbLd, faqLd, pageMeta } from "@/lib/seo";
 import { plans } from "@/lib/data";
-import { getFaqs } from "@/lib/cms";
-import { LinkButton } from "@/components/ui/Button";
+import { getFaqs, getShopPlans } from "@/lib/cms";
+import Link from "next/link";
+import { buttonClass, LinkButton } from "@/components/ui/Button";
 import { ContactCta, FaqSection, PageHero, PlanCards } from "@/components/sections/Common";
 import { TestimonialMarquee } from "@/components/sections/Blocks";
 import { LeadForm } from "@/components/tools/LeadForm";
@@ -107,7 +108,7 @@ const callSteps = [
 export const revalidate = 300;
 
 export default async function PricingPage() {
-  const pricingFaqs = await getFaqs("Pricing");
+  const [pricingFaqs, shop] = await Promise.all([getFaqs("Pricing"), getShopPlans()]);
   const offersLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -213,6 +214,44 @@ export default async function PricingPage() {
           </div>
         </div>
       </section>
+
+      {shop.length ? (
+        <section id="buy" aria-labelledby="buy-title" className="bg-white py-20 sm:py-24">
+          <div className="container-x">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
+              <h2 id="buy-title" className="display-lg max-w-[14ch] text-ink">
+                Know what you want? Start today
+              </h2>
+              <p className="lead max-w-lg text-muted lg:justify-self-end">
+                Pay securely online with UPI, cards or net banking. Your coach calls you within 24 hours of payment.
+              </p>
+            </div>
+            <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {shop.map((p) => {
+                const off = p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+                return (
+                  <li key={p.id} className={`flex flex-col rounded-3xl p-6 ${p.recommended ? "bg-ink text-white shadow-card" : "border border-line bg-cream"}`}>
+                    <p className={`text-sm font-semibold uppercase tracking-wide ${p.recommended ? "text-brand-300" : "text-leaf-700"}`}>{p.durationLabel}</p>
+                    <h3 className={`mt-1 text-xl font-semibold ${p.recommended ? "text-white" : "text-ink"}`}>{p.name}</h3>
+                    <p className="mt-4 flex items-baseline gap-2">
+                      <span className="display-md">₹{p.price.toLocaleString("en-IN")}</span>
+                      {off ? <span className={`text-sm line-through ${p.recommended ? "text-leaf-200" : "text-muted"}`}>₹{p.mrp.toLocaleString("en-IN")}</span> : null}
+                    </p>
+                    {off ? <p className={`text-sm ${p.recommended ? "text-leaf-200" : "text-muted"}`}>Save {off}%</p> : null}
+                    <Link
+                      href={`/checkout/plan/${p.id}`}
+                      className={buttonClass(p.recommended ? "haldi" : "dark", "sm", "mt-6 w-full !shadow-none")}
+                      aria-label={`Buy the ${p.durationLabel} ${p.name}`}
+                    >
+                      Buy now
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {/* Included in every plan */}
       <section aria-labelledby="included-title" className="py-20 sm:py-28">

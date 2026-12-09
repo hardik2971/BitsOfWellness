@@ -14,7 +14,18 @@ import type { Expert, Faq, Post, Story } from "@/lib/data";
 
 type Section = Post["sections"][number];
 
+export type ShopPlan = {
+  id: number;
+  name: string;
+  durationLabel: string;
+  price: number;
+  mrp: number;
+  recommended: boolean;
+  features: string[];
+};
+
 type CmsPayload = {
+  plans?: ShopPlan[];
   posts: {
     slug: string;
     title: string;
@@ -179,4 +190,13 @@ export async function getFaqGroups(): Promise<{ category: string; faqs: Faq[] }[
   const groups = new Map<string, Faq[]>();
   for (const f of data.faqs) groups.set(f.category, [...(groups.get(f.category) ?? []), { q: f.q, a: f.a }]);
   return [...groups.entries()].map(([category, faqs]) => ({ category, faqs }));
+}
+
+/** Plans with prices that can be bought online (empty when the admin can't be reached). */
+export async function getShopPlans(): Promise<ShopPlan[]> {
+  return (await load())?.plans ?? [];
+}
+
+export async function getShopPlan(id: number): Promise<ShopPlan | undefined> {
+  return (await getShopPlans()).find((p) => p.id === id);
 }

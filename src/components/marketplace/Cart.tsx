@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { placeOrder } from "@/app/actions";
+import { payOrderOnline, placeOrder } from "@/app/actions";
 import type { Product } from "@/lib/products";
 import { errorClass, fieldClass, labelClass } from "@/components/tools/fields";
 import { buttonClass } from "@/components/ui/Button";
@@ -110,7 +110,8 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
   const dialog = useRef<HTMLDialogElement>(null);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ orderNo: string; total: number } | null>(null);
+  const [done, setDone] = useState<{ orderNo: string; total: number; note?: string } | null>(null);
+  const [payOnline, setPayOnline] = useState(true);
 
   const items = useMemo(
     () =>
@@ -140,8 +141,17 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
         items: items.map((l) => ({ productId: l.product.id, qty: l.qty })),
       });
       if (res.ok && res.data) {
-        setDone(res.data);
         clear();
+        if (payOnline && res.data.id) {
+          const pay = await payOrderOnline({ orderId: res.data.id, phone: String(form.get("phone") ?? ""), name: String(form.get("name") ?? "") });
+          if (pay.ok && pay.data) {
+            window.location.href = pay.data.payUrl;
+            return;
+          }
+          setDone({ ...res.data, note: pay.ok ? undefined : pay.error });
+          return;
+        }
+        setDone(res.data);
       } else if (!res.ok) {
         setError(res.error);
       }
@@ -187,6 +197,7 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                 Order <strong>{done.orderNo}</strong> for <strong>{inr(done.total)}</strong> is placed. Our team will call you to
                 confirm payment and delivery.
               </p>
+              {done.note ? <p className="mt-2 text-sm text-muted">Online payment couldn&apos;t start: {done.note}</p> : null}
             </div>
           ) : (
             <>
@@ -247,6 +258,26 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                     <label htmlFor={`${id}-a`} className={labelClass}>Delivery address with pincode</label>
                     <textarea id={`${id}-a`} name="address" required minLength={10} rows={3} autoComplete="street-address" className={`${fieldClass} mt-2 resize-y py-3`} />
                   </div>
+                  <fieldset>
+                    <legend className={labelClass}>How would you like to pay?</legend>
+                    <div className="mt-2 grid gap-2">
+                      {[
+                        [true, "Pay online now", "UPI, cards, net banking or wallets via Razorpay"],
+                        [false, "Pay on confirmation", "Our team calls you to confirm the order and payment"],
+                      ].map(([value, title, sub]) => (
+                        <label
+                          key={String(value)}
+                          className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-white px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-leaf-100"
+                        >
+                          <input type="radio" name="pay" checked={payOnline === value} onChange={() => setPayOnline(value as boolean)} className="mt-1 accent-[var(--color-ink,#1f2a1f)]" />
+                          <span>
+                            <span className="block text-[15px] font-semibold">{title as string}</span>
+                            <span className="block text-sm text-muted">{sub as string}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                   <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                   {error ? (
                     <p role="alert" className={errorClass}>
@@ -254,9 +285,11 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                     </p>
                   ) : null}
                   <button type="submit" disabled={pending} className={buttonClass("haldi", "lg", "!shadow-none disabled:opacity-60")}>
-                    {pending ? "Placing order…" : `Place order · ${inr(subtotal + delivery)}`}
+                    {pending ? (payOnline ? "Taking you to payment…" : "Placing order…") : `${payOnline ? "Pay" : "Place order"} · ${inr(subtotal + delivery)}`}
                   </button>
-                  <p className="text-center text-sm text-muted">Pay on confirmation — no card needed now. Final price is confirmed by our team.</p>
+                  <p className="text-center text-sm text-muted">
+                    {payOnline ? "Secure payment by Razorpay. You'll come back here when it's done." : "No payment needed now. Final price is confirmed by our team."}
+                  </p>
                 </form>
               ) : (
                 <p className="mt-6 text-muted">Your cart is empty.</p>

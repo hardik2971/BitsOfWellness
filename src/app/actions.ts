@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { AdminApiError, adminPost } from "@/lib/admin-api";
 
 /**
@@ -38,8 +39,8 @@ export type CheckoutInput = {
   website?: string;
 };
 
-export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ orderNo: string; total: number }>> {
-  if (input.website) return { ok: true, data: { orderNo: "", total: 0 } };
+export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ id: number; orderNo: string; total: number }>> {
+  if (input.website) return { ok: true, data: { id: 0, orderNo: "", total: 0 } };
   const name = input.name.trim().slice(0, 100);
   const phone = input.phone.replace(/\D/g, "");
   const address = input.address.trim().slice(0, 500);
@@ -52,7 +53,7 @@ export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ o
   if (!items.length) return { ok: false, error: "Your cart is empty." };
   // Prices are always recalculated by the admin from its database.
   return run(() =>
-    adminPost<{ orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE" }),
+    adminPost<{ id: number; orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE" }),
   );
 }
 
@@ -156,5 +157,46 @@ export async function applyAsCoach(form: FormData): Promise<ActionResult> {
       message: str(form.get("message"), 3000) || undefined,
     });
     return undefined;
+  });
+}
+
+// ------------------------------------------------------------------ Online payments (Razorpay, via the admin)
+
+type PublicPayment = { ref: string; status: string; payUrl: string | null; amount: number; description: string };
+
+/** This site's own address, so Razorpay can send the customer back to /payment afterwards. */
+async function returnUrl() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  return `${proto}://${host}/payment`;
+}
+
+/** Starts paying for a plan. Returns the Razorpay page to send the visitor to. */
+export async function startPlanPayment(form: FormData): Promise<ActionResult<{ payUrl: string }>> {
+  if (isBot(form)) return { ok: false, error: "Please try again." };
+  const planId = Number(str(form.get("planId"), 10));
+  const name = str(form.get("name"), 100);
+  const phone = str(form.get("phone"), 20).replace(/\D/g, "");
+  const email = str(form.get("email"), 191);
+  if (!Number.isInteger(planId) || planId < 1) return { ok: false, error: "Choose a plan." };
+  if (!name) return { ok: false, error: "Enter your name." };
+  if (!PHONE.test(phone)) return { ok: false, error: "Enter your 10-digit mobile number." };
+  if (email && !EMAIL.test(email)) return { ok: false, error: "Check your email address." };
+  return run(async () => {
+    const p = await adminPost<PublicPayment>("/payments", { phone, name, email, planId, source: "WEBSITE", returnUrl: await returnUrl() });
+    if (!p.payUrl) throw new AdminApiError("Online payment is not available right now. Please book a free consultation instead.", 503);
+    return { payUrl: p.payUrl };
+  });
+}
+
+/** Pays for a store order that was just placed. */
+export async function payOrderOnline(input: { orderId: number; phone: string; name: string }): Promise<ActionResult<{ payUrl: string }>> {
+  const phone = input.phone.replace(/\D/g, "");
+  if (!PHONE.test(phone) || !Number.isInteger(input.orderId)) return { ok: false, error: "Something went wrong. Please try again." };
+  return run(async () => {
+    const p = await adminPost<PublicPayment>("/payments", { phone, name: input.name.slice(0, 100), orderId: input.orderId, source: "WEBSITE", returnUrl: await returnUrl() });
+    if (!p.payUrl) throw new AdminApiError("Online payment is not available right now. We'll call you to confirm instead.", 503);
+    return { payUrl: p.payUrl };
   });
 }
