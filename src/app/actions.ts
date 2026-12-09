@@ -58,8 +58,10 @@ export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ o
 
 // ------------------------------------------------------------------ Consultation lead form
 
-export async function bookConsultation(form: FormData): Promise<ActionResult> {
-  if (isBot(form)) return { ok: true };
+export type BookingResult = { slotAt?: string; slotTaken?: boolean };
+
+export async function bookConsultation(form: FormData): Promise<ActionResult<BookingResult>> {
+  if (isBot(form)) return { ok: true, data: {} };
   const phone = str(form.get("phone")).replace(/\D/g, "");
   const name = str(form.get("name"), 100);
   const email = str(form.get("email"), 191);
@@ -71,11 +73,14 @@ export async function bookConsultation(form: FormData): Promise<ActionResult> {
     `Gender: ${str(form.get("gender"), 20)}`,
     `Page: ${str(form.get("page"), 100)}`,
   ].join("\n");
+  const slotId = Number(str(form.get("slotId"), 12)) || undefined;
+  const age = Number(str(form.get("age"), 3)) || undefined;
   return run(async () => {
-    await adminPost("/requests", {
+    const res = await adminPost<{ slot: { startsAt: string } | null; slotTaken?: boolean }>("/requests", {
       phone, name, email, type: "CONSULTATION", subject: "Free consultation (website)", details, source: "WEBSITE",
+      city: str(form.get("city"), 100) || undefined, age, gender: str(form.get("gender"), 20) || undefined, slotId,
     });
-    return undefined;
+    return { slotAt: res.slot?.startsAt, slotTaken: res.slotTaken };
   });
 }
 

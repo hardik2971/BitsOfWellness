@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
 import { getFaqs } from "@/lib/cms";
-import { LeadForm } from "@/components/tools/LeadForm";
+import { LeadForm, type CallSlot } from "@/components/tools/LeadForm";
+import { adminGet } from "@/lib/admin-api";
 import { FaqSection, StatsRow } from "@/components/sections/Common";
 import { TestimonialMarquee } from "@/components/sections/Blocks";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -25,7 +26,7 @@ const steps = [
 const bring = ["Your current weight and height", "Recent blood reports (thyroid, sugar, lipid profile) if you have them", "A typical day of meals", "Any medicines you take"];
 
 export default async function ConsultationPage() {
-  const faqs = await getFaqs("General");
+  const [faqs, open] = await Promise.all([getFaqs("General"), adminGet<{ slots: CallSlot[] }>("/slots", 60)]);
   return (
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Free consultation", path: "/consultation" }])} />
@@ -57,7 +58,7 @@ export default async function ConsultationPage() {
             </ul>
           </div>
           <div className="self-start rounded-[var(--radius-photo)] bg-white p-6 shadow-card sm:p-10">
-            <LeadForm />
+            <LeadForm slots={open?.slots ?? []} />
           </div>
         </div>
       </section>

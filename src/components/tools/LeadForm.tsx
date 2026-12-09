@@ -21,10 +21,26 @@ const messages: Record<FieldName, string> = {
 };
 const order: FieldName[] = ["name", "phone", "email", "city", "age", "gender"];
 
-/** Consultation lead form. Saved as a CONSULTATION request in the admin panel (Requests & Bookings). */
-export function LeadForm() {
+export type CallSlot = { id: number; startsAt: string };
+
+const IST = { timeZone: "Asia/Kolkata" } as const;
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", IST);
+const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { ...IST, weekday: "short", day: "numeric", month: "short" });
+const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { ...IST, hour: "numeric", minute: "2-digit" });
+const whenLabel = (iso: string) => `${new Date(iso).toLocaleDateString("en-IN", { ...IST, weekday: "long", day: "numeric", month: "long" })} at ${timeLabel(iso)}`;
+
+/**
+ * Consultation lead form. Saved as a CONSULTATION request in the admin panel, which also
+ * creates a sales lead. When call slots are passed in, the visitor can pick a time too.
+ */
+export function LeadForm({ slots = [] }: { slots?: CallSlot[] }) {
   const id = useId();
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [bookedAt, setBookedAt] = useState<string | null>(null);
+  const [slotTaken, setSlotTaken] = useState(false);
+  const days = [...new Map(slots.map((s) => [dayKey(s.startsAt), s.startsAt])).entries()];
+  const [day, setDay] = useState(days[0]?.[0] ?? "");
+  const [slotId, setSlotId] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -50,11 +66,16 @@ export function LeadForm() {
     }
     const data = new FormData(form);
     data.set("page", page);
+    if (slotId) data.set("slotId", slotId);
     const phone = String(data.get("phone") ?? "");
     setFailed(null);
     start(async () => {
       const res = await bookConsultation(data);
-      if (res.ok) setSentTo(`+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+      if (res.ok) {
+        setBookedAt(res.data?.slotAt ?? null);
+        setSlotTaken(Boolean(res.data?.slotTaken));
+        setSentTo(`+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+      }
       else setFailed(res.error);
     });
   };
@@ -79,10 +100,18 @@ export function LeadForm() {
               <Check className="size-6" />
             </span>
             <p className="display-sm mt-5 text-ink">Your free consultation is booked</p>
-            <p className="mt-3 text-[16px] leading-7 text-ink-2">
-              A coach will call you on <strong className="font-semibold text-ink">{sentTo}</strong> within 24 hours to fix a
-              time that suits you. Keep your latest reports handy if you have any.
-            </p>
+            {bookedAt ? (
+              <p className="mt-3 text-[16px] leading-7 text-ink-2">
+                Your coach will call you on <strong className="font-semibold text-ink">{sentTo}</strong> on{" "}
+                <strong className="font-semibold text-ink">{whenLabel(bookedAt)}</strong>. Keep your latest reports handy if you have any.
+              </p>
+            ) : (
+              <p className="mt-3 text-[16px] leading-7 text-ink-2">
+                {slotTaken ? "Someone booked that time just before you, so a" : "A"} coach will call you on{" "}
+                <strong className="font-semibold text-ink">{sentTo}</strong> within 24 hours to fix a time that suits you. Keep
+                your latest reports handy if you have any.
+              </p>
+            )}
           </div>
         ) : null}
       </div>
@@ -154,6 +183,48 @@ export function LeadForm() {
             </div>
             {err("gender")}
           </fieldset>
+
+          {days.length > 0 && (
+            <fieldset className="sm:col-span-2">
+              <legend className={labelClass}>
+                Pick a call time <span className="font-normal text-muted">(optional, India time)</span>
+              </legend>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {days.map(([key, iso]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={day === key}
+                    onClick={() => {
+                      setDay(key);
+                      setSlotId("");
+                    }}
+                    className={`min-h-11 shrink-0 rounded-2xl border px-4 text-[15px] font-semibold transition-colors ${day === key ? "border-ink bg-leaf-100 text-ink" : "border-line bg-white text-ink-2 hover:border-ink/40"}`}
+                  >
+                    {dayLabel(iso)}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {slots
+                  .filter((s) => dayKey(s.startsAt) === day)
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={slotId === String(s.id)}
+                      onClick={() => setSlotId(slotId === String(s.id) ? "" : String(s.id))}
+                      className={`min-h-11 rounded-2xl border px-2 text-[15px] font-semibold transition-colors ${slotId === String(s.id) ? "border-ink bg-leaf-600 text-white" : "border-line bg-white text-ink-2 hover:border-ink/40"}`}
+                    >
+                      {timeLabel(s.startsAt)}
+                    </button>
+                  ))}
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                {slotId ? `Your call: ${whenLabel(slots.find((s) => String(s.id) === slotId)?.startsAt ?? "")}.` : "Skip this and a coach will call you within 24 hours."}
+              </p>
+            </fieldset>
+          )}
 
           <div className="sm:col-span-2">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
