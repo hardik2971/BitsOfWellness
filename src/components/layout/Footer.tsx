@@ -10,9 +10,10 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
     title: "Programs",
     links: [
       { label: "Weight loss", href: "/weight-loss" },
-      { label: "PCOS & PCOD care", href: "/programs#disease-management" },
-      { label: "Diabetes care", href: "/programs#disease-management" },
-      { label: "Thyroid care", href: "/programs#disease-management" },
+      { label: "PCOS & PCOD care", href: "/pcos" },
+      { label: "Diabetes care", href: "/diabetes" },
+      { label: "Thyroid care", href: "/thyroid" },
+      { label: "Gut health & acidity", href: "/gut-health" },
       { label: "Personal training", href: "/personal-training" },
       { label: "Plans & pricing", href: "/pricing" },
     ],
@@ -29,11 +30,13 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: "Company",
     links: [
+      { label: "About us", href: "/about" },
       { label: "Our experts", href: "/experts" },
       { label: "Success stories", href: "/success-stories" },
       { label: "Journal", href: "/blog" },
-      { label: "Careers", href: "/experts#careers" },
-      { label: "FAQ", href: "/pricing#faq" },
+      { label: "Join as a coach", href: "/join-as-coach" },
+      { label: "FAQ", href: "/faq" },
+      { label: "Contact", href: "/contact" },
     ],
   },
 ];
@@ -125,6 +128,7 @@ export function Footer() {
           <ul className="flex gap-5">
             <li><Link href="/terms" className="hover:text-ink">Terms</Link></li>
             <li><Link href="/privacy" className="hover:text-ink">Privacy</Link></li>
+            <li><Link href="/disclaimer" className="hover:text-ink">Disclaimer</Link></li>
           </ul>
         </div>
       </div>

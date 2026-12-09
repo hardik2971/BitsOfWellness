@@ -106,3 +106,50 @@ export async function postComment(form: FormData): Promise<ActionResult> {
     return undefined;
   });
 }
+
+// ------------------------------------------------------------------ Contact page
+
+export async function sendContactMessage(form: FormData): Promise<ActionResult> {
+  if (isBot(form)) return { ok: true };
+  const name = str(form.get("name"), 100);
+  const phone = str(form.get("phone"), 20).replace(/\D/g, "");
+  const email = str(form.get("email"), 191);
+  const subject = str(form.get("subject"), 150);
+  const message = str(form.get("message"), 3000);
+  if (!name) return { ok: false, error: "Enter your name." };
+  if (!phone && !email) return { ok: false, error: "Give a mobile number or an email address so we can reply." };
+  if (phone && !PHONE.test(phone)) return { ok: false, error: "Enter a 10-digit Indian mobile number." };
+  if (email && !EMAIL.test(email)) return { ok: false, error: "Check your email address." };
+  if (message.length < 5) return { ok: false, error: "Write a short message." };
+  return run(async () => {
+    await adminPost("/contact", { name, phone, email, subject, message });
+    return undefined;
+  });
+}
+
+// ------------------------------------------------------------------ Join as a coach
+
+export async function applyAsCoach(form: FormData): Promise<ActionResult> {
+  if (isBot(form)) return { ok: true };
+  const name = str(form.get("name"), 100);
+  const phone = str(form.get("phone"), 20).replace(/\D/g, "");
+  const email = str(form.get("email"), 191);
+  const qualification = str(form.get("qualification"), 150);
+  const experienceYears = Math.min(60, Math.max(0, Math.round(Number(str(form.get("experience"), 3)) || 0)));
+  if (!name || !PHONE.test(phone)) return { ok: false, error: "Check your name and 10-digit mobile number." };
+  if (email && !EMAIL.test(email)) return { ok: false, error: "Check your email address." };
+  if (qualification.length < 2) return { ok: false, error: "Enter your highest qualification." };
+  return run(async () => {
+    await adminPost("/coach-applications", {
+      name,
+      phone,
+      email,
+      city: str(form.get("city"), 100),
+      qualification,
+      experienceYears,
+      specialization: str(form.get("specialization"), 150),
+      message: str(form.get("message"), 3000) || undefined,
+    });
+    return undefined;
+  });
+}

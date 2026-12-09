@@ -254,7 +254,7 @@ export function FaqSection({ faqs, title = "Questions people ask first", viewAll
             {title}
           </h2>
           {viewAll ? (
-            <Link href="/pricing#faq" className="mt-6 inline-flex min-h-11 items-center font-semibold text-ink underline decoration-2 underline-offset-4 hover:text-brand-700">
+            <Link href="/faq" className="mt-6 inline-flex min-h-11 items-center font-semibold text-ink underline decoration-2 underline-offset-4 hover:text-brand-700">
               See every question
             </Link>
           ) : null}

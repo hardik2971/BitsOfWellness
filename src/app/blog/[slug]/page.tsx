@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { site } from "@/lib/site";
 import { absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
-import { getPost, posts, type Post } from "@/lib/data";
+import type { Post } from "@/lib/data";
+import { getPost, getPosts } from "@/lib/cms";
 import { ArticleLayout, type ApprovedComment } from "@/components/article/ArticleLayout";
 import { adminGet } from "@/lib/admin-api";
 import { BlogCard, PostCover } from "@/components/sections/Cards";
@@ -12,16 +13,16 @@ import { JsonLd } from "@/components/seo/JsonLd";
 
 type Params = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
-// Re-check approved comments from the admin panel at most every 5 minutes.
+// New posts published in the admin render on first visit; content and comments refresh every 5 minutes.
+export const dynamicParams = true;
 export const revalidate = 300;
 
-export function generateStaticParams() {
-  return posts.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await getPosts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const post = getPost((await params).slug);
+  const post = await getPost((await params).slug);
   if (!post) return {};
   return pageMeta({
     title: post.title,
@@ -36,12 +37,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 /** Same-topic articles first, then the newest of the rest. Never the current post. */
-function related(post: Post, count = 3) {
+function related(posts: Post[], post: Post, count = 3) {
   const others = posts.filter((p) => p.slug !== post.slug);
   return [...others.filter((p) => p.category === post.category), ...others.filter((p) => p.category !== post.category)].slice(0, count);
 }
 
-function KeepReading({ post }: { post: Post }) {
+function KeepReading({ post, posts }: { post: Post; posts: Post[] }) {
   return (
     <section aria-labelledby="keep-reading-title" className="bg-cream py-20 sm:py-24">
       <div className="container-x">
@@ -54,7 +55,7 @@ function KeepReading({ post }: { post: Post }) {
           </Link>
         </div>
         <ul className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-          {related(post).map((p) => (
+          {related(posts, post).map((p) => (
             <li key={p.slug}>
               <BlogCard post={p} />
             </li>
@@ -66,7 +67,9 @@ function KeepReading({ post }: { post: Post }) {
 }
 
 export default async function BlogPost({ params }: Params) {
-  const post = getPost((await params).slug);
+  const posts = await getPosts();
+  const { slug } = await params;
+  const post = posts.find((p) => p.slug === slug);
   if (!post) notFound();
   const comments = (await adminGet<ApprovedComment[]>(`/comments?slug=${post.slug}`)) ?? [];
 
@@ -110,7 +113,7 @@ export default async function BlogPost({ params }: Params) {
         sections={post.sections}
         discussion={{ slug: post.slug, comments }}
       />
-      <KeepReading post={post} />
+      <KeepReading post={post} posts={posts} />
       <ContactCta />
     </>
   );

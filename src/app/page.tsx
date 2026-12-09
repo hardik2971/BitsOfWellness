@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/site";
 import { faqLd, pageMeta } from "@/lib/seo";
-import { generalFaqs } from "@/lib/data";
+import { getFaqs } from "@/lib/cms";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { HomeHero } from "@/components/home/Hero";
 import { PlateMethod } from "@/components/home/PlateMethod";
@@ -12,7 +12,7 @@ import { InstagramFeed } from "@/components/home/InstagramFeed";
 import { ClosingCta, HomeFaq, Journal } from "@/components/home/Closing";
 
 // Re-fetch the Instagram feed at most once an hour.
-export const revalidate = 3600;
+export const revalidate = 300;
 
 export const metadata: Metadata = pageMeta({
   title: "Indian Diet Plans for Weight Loss, PCOS, Diabetes & Thyroid",
@@ -28,7 +28,8 @@ export const metadata: Metadata = pageMeta({
   ],
 });
 
-export default function HomePage() {
+export default async function HomePage() {
+  const generalFaqs = await getFaqs("General");
   return (
     <>
       <JsonLd data={faqLd(generalFaqs)} />

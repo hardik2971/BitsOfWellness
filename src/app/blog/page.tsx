@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
-import { formatDate, posts, type Post } from "@/lib/data";
+import { formatDate, type Post } from "@/lib/data";
+import { getPosts } from "@/lib/cms";
 import { slugify } from "@/components/article/ArticleLayout";
 import { BlogCard, PostCover } from "@/components/sections/Cards";
 import { ContactCta, ReadMore } from "@/components/sections/Common";
@@ -22,7 +23,11 @@ function topics(list: Post[]) {
   return [...map.entries()].map(([name, items]) => ({ name, id: `topic-${slugify(name)}`, items }));
 }
 
-export default function BlogIndex() {
+// Posts come from the admin panel; refresh at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function BlogIndex() {
+  const posts = await getPosts();
   const [feature, ...rest] = posts;
   const groups = topics(posts);
 

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { site } from "@/lib/site";
 import { absoluteUrl, breadcrumbLd, pageMeta } from "@/lib/seo";
-import { getStory, stories, type Story } from "@/lib/data";
+import type { Story } from "@/lib/data";
+import { getStory, getStories } from "@/lib/cms";
 import { ArticleLayout, type ApprovedComment } from "@/components/article/ArticleLayout";
 import { adminGet } from "@/lib/admin-api";
 import { StoryCard, StoryCover } from "@/components/sections/Cards";
@@ -12,16 +13,16 @@ import { JsonLd } from "@/components/seo/JsonLd";
 
 type Params = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
-// Re-check approved comments from the admin panel at most every 5 minutes.
+// Stories published in the admin render on first visit; content and comments refresh every 5 minutes.
+export const dynamicParams = true;
 export const revalidate = 300;
 
-export function generateStaticParams() {
-  return stories.map((s) => ({ slug: s.slug }));
+export async function generateStaticParams() {
+  return (await getStories()).map((s) => ({ slug: s.slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const story = getStory((await params).slug);
+  const story = await getStory((await params).slug);
   if (!story) return {};
   return pageMeta({
     title: story.title,
@@ -40,7 +41,7 @@ function readingMinutes(story: Story) {
   return Math.max(2, Math.ceil(text.split(/\s+/).length / 200));
 }
 
-function MoreStories({ current }: { current: string }) {
+function MoreStories({ current, stories }: { current: string; stories: Story[] }) {
   const others = stories.filter((s) => s.slug !== current).slice(0, 3);
   return (
     <section aria-labelledby="more-stories-title" className="bg-cream py-20 sm:py-24">
@@ -69,7 +70,7 @@ function MoreStories({ current }: { current: string }) {
 }
 
 export default async function StoryPage({ params }: Params) {
-  const story = getStory((await params).slug);
+  const story = await getStory((await params).slug);
   if (!story) notFound();
   const thread = `story-${story.slug}`;
   const comments = (await adminGet<ApprovedComment[]>(`/comments?slug=${thread}`)) ?? [];
@@ -113,7 +114,7 @@ export default async function StoryPage({ params }: Params) {
         quote={story.quote}
         discussion={{ slug: thread, comments }}
       />
-      <MoreStories current={story.slug} />
+      <MoreStories current={story.slug} stories={await getStories()} />
       <ContactCta />
     </>
   );

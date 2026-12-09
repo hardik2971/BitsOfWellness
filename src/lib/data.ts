@@ -419,7 +419,18 @@ export const stories: Story[] = [
   },
 ];
 
-export type Expert = { name: string; role: string; creds?: string; tone: "peach" | "mint" | "sand" | "rose" | "dusk" };
+export type Expert = {
+  name: string;
+  role: string;
+  creds?: string;
+  tone: "peach" | "mint" | "sand" | "rose" | "dusk";
+  /** Set when the expert comes from the admin panel: profile page at /experts/<slug>. */
+  slug?: string;
+  image?: string;
+  bio?: string;
+  years?: number;
+  category?: string;
+};
 
 export const experts: Expert[] = [
   { name: "Dr. Arpit Gupta", role: "Doctor", creds: "MBBS, MD, FNIC, Gurgaon", tone: "mint" },

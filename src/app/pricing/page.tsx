@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { site } from "@/lib/site";
 import { breadcrumbLd, faqLd, pageMeta } from "@/lib/seo";
-import { plans, pricingFaqs } from "@/lib/data";
+import { plans } from "@/lib/data";
+import { getFaqs } from "@/lib/cms";
 import { LinkButton } from "@/components/ui/Button";
 import { ContactCta, FaqSection, PageHero, PlanCards } from "@/components/sections/Common";
 import { TestimonialMarquee } from "@/components/sections/Blocks";
@@ -102,7 +103,11 @@ const callSteps = [
 /* Page                                                                 */
 /* ------------------------------------------------------------------ */
 
-export default function PricingPage() {
+// FAQs come from the admin panel; refresh at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function PricingPage() {
+  const pricingFaqs = await getFaqs("Pricing");
   const offersLd = {
     "@context": "https://schema.org",
     "@type": "Service",

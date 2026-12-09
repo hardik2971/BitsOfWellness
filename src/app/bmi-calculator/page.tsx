@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { site } from "@/lib/site";
 import { breadcrumbLd, faqLd, pageMeta } from "@/lib/seo";
-import { generalFaqs } from "@/lib/data";
+import { getFaqs } from "@/lib/cms";
 import { LinkButton } from "@/components/ui/Button";
 import { ContactCta, FaqSection, PageHero } from "@/components/sections/Common";
 import { BlogSection } from "@/components/sections/Blocks";
@@ -41,7 +41,11 @@ const checks = [
   },
 ];
 
-export default function BmiPage() {
+// FAQs come from the admin panel; refresh at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function BmiPage() {
+  const generalFaqs = await getFaqs("General");
   const appLd = {
     "@context": "https://schema.org",
     "@type": "WebApplication",

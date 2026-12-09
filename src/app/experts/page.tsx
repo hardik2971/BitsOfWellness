@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
-import { experts, posts } from "@/lib/data";
+import { getExperts, getPosts } from "@/lib/cms";
 import { LinkButton } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { ContactCta, PageHero, StatsRow } from "@/components/sections/Common";
@@ -74,10 +74,14 @@ const roles = ["Clinical nutritionists and dietitians", "Certified personal trai
 /* Page                                                                 */
 /* ------------------------------------------------------------------ */
 
-export default function ExpertsPage() {
-  const doctors = experts.filter((e) => e.role === "Doctor");
+// Experts and articles come from the admin panel; refresh at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function ExpertsPage() {
+  const [experts, posts] = await Promise.all([getExperts(), getPosts()]);
+  const doctors = experts.filter((e) => e.role === "Doctor" || e.category === "Doctor");
   const wm = experts.filter((e) => e.role.includes("Weight"));
-  const dm = experts.filter((e) => e.role.includes("Disease") || e.role === "Doctor");
+  const dm = experts.filter((e) => e.role.includes("Disease") || e.role === "Doctor" || e.category === "Doctor");
 
   return (
     <>
@@ -217,8 +221,8 @@ export default function ExpertsPage() {
               There are no open roles right now. Send us your CV and a line about why this work matters to you, and
               we&apos;ll get in touch when there&apos;s a match.
             </p>
-            <LinkButton href={`mailto:${site.email}?subject=CV%20for%20${encodeURIComponent(site.name)}`} variant="dark" className="mt-8">
-              Email us your CV
+            <LinkButton href="/join-as-coach" variant="dark" className="mt-8">
+              Apply to join
             </LinkButton>
           </div>
           <div>

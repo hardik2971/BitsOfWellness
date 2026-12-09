@@ -148,19 +148,35 @@ export function ExpertCard({ expert, variant = "light" }: { expert: Expert; vari
   if (variant === "overlay") {
     return (
       <figure className="relative overflow-hidden rounded-3xl">
-        <Photo alt={`Portrait of ${expert.name}`} tone={expert.tone} kind="person" className="aspect-[3/4] w-full" rounded="rounded-3xl" />
+        <Photo src={expert.image} alt={`Portrait of ${expert.name}`} tone={expert.tone} kind="person" className="aspect-[3/4] w-full" rounded="rounded-3xl" />
         <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent p-5 pt-12 text-white">
-          <span className="block text-lg font-semibold">{expert.name}</span>
+          <span className="block text-lg font-semibold">
+            {expert.slug ? (
+              <Link href={`/experts/${expert.slug}`} className="after:absolute after:inset-0 hover:underline">
+                {expert.name}
+              </Link>
+            ) : (
+              expert.name
+            )}
+          </span>
           <span className="block text-sm text-leaf-200">{expert.role}</span>
         </figcaption>
       </figure>
     );
   }
   return (
-    <figure>
-      <Photo alt={`Portrait of ${expert.name}`} tone={expert.tone} kind="doctor" className="aspect-[4/5] w-full" rounded="rounded-3xl" />
+    <figure className="relative">
+      <Photo src={expert.image} alt={`Portrait of ${expert.name}`} tone={expert.tone} kind="doctor" className="aspect-[4/5] w-full" rounded="rounded-3xl" />
       <figcaption className="mt-4">
-        <span className="display-sm block text-ink">{expert.name}</span>
+        <span className="display-sm block text-ink">
+          {expert.slug ? (
+            <Link href={`/experts/${expert.slug}`} className="after:absolute after:inset-0 hover:text-brand-700">
+              {expert.name}
+            </Link>
+          ) : (
+            expert.name
+          )}
+        </span>
         <span className="mt-1 block text-sm text-leaf-700">{expert.role}</span>
         {expert.creds ? <span className="mt-1 block text-sm text-muted">{expert.creds}</span> : null}
       </figcaption>

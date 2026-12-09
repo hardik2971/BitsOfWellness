@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
-import { stories } from "@/lib/data";
+import { getStories } from "@/lib/cms";
 import { LinkButton } from "@/components/ui/Button";
 import { StoryCard } from "@/components/sections/Cards";
 import { ContactCta, StatsRow } from "@/components/sections/Common";
@@ -15,7 +15,11 @@ export const metadata: Metadata = pageMeta({
   keywords: ["weight loss success stories", "weight loss transformation India", "before and after weight loss"],
 });
 
-export default function StoriesIndex() {
+// Stories come from the admin panel; refresh at most every 5 minutes.
+export const revalidate = 300;
+
+export default async function StoriesIndex() {
+  const stories = await getStories();
   return (
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Success Stories", path: "/success-stories" }])} />
