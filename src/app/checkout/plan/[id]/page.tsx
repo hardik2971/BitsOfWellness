@@ -6,7 +6,7 @@ import { Check } from "@/components/ui/Icons";
 import { getShopPlan } from "@/lib/cms";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function PlanCheckoutPage({ params }: PageProps<"/checkout/plan/[id]">) {
   const plan = await getShopPlan(Number((await params).id));

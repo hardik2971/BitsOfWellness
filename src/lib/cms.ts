@@ -198,5 +198,9 @@ export async function getShopPlans(): Promise<ShopPlan[]> {
 }
 
 export async function getShopPlan(id: number): Promise<ShopPlan | undefined> {
-  return (await getShopPlans()).find((p) => p.id === id);
+  const plan = (await getShopPlans()).find((p) => p.id === id);
+  if (plan) return plan;
+  // Not in the 5-minute cached copy (e.g. a plan added just now): ask the admin directly.
+  const fresh = await adminGet<CmsPayload>("/website", 0);
+  return fresh?.plans?.find((p) => p.id === id);
 }
