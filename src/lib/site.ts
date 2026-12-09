@@ -15,11 +15,11 @@ export const site = {
   logo: "/main-logo.png",
   logoWidth: 483,
   logoHeight: 208,
-  // Placeholder contact details — replace with your own.
-  phone: "+91 90000 00000",
-  phoneHref: "tel:+919000000000",
-  whatsappHref: "https://wa.me/919000000000",
-  email: "hello@bitesofwellness.example",
+  // Business contact details (header, footer, contact page, structured data).
+  phone: "+91 70430 20666",
+  phoneHref: "tel:+917043020666",
+  whatsappHref: "https://wa.me/917043020666",
+  email: "mansimistry9@gmail.com",
   // Your Instagram username (without @). Override with NEXT_PUBLIC_INSTAGRAM_USERNAME.
   instagramHandle: `@${process.env.NEXT_PUBLIC_INSTAGRAM_USERNAME ?? "bitsofwellness"}`,
   social: {
