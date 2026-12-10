@@ -70,5 +70,5 @@ export const mainNav: NavItem[] = [
       { label: "Macro Calculator", href: "/fat-to-fit#macro-calculator" },
     ],
   },
-  { label: "Marketplace", href: "/marketplace" },
+  { label: "Marketplace", href: "https://marketplace-bitsofwellness.vercel.app/", external: true },
 ];

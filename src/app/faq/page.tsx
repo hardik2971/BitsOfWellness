@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = pageMeta({
   title: "Frequently Asked Questions",
-  description: "Answers about our diet plans, coaches, pricing, the app and marketplace orders.",
+  description: "Answers about our diet plans, coaches, pricing and the app.",
   path: "/faq",
   keywords: ["diet plan FAQ", "weight loss program questions", "nutritionist FAQ"],
 });

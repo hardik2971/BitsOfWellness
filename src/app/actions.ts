@@ -34,51 +34,17 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
 export type SpinCodeInput = {
   code: string;
   phone: string;
-  planId?: number;
-  items?: { productId: string; qty: number }[];
+  planId: number;
 };
 export type SpinCodeResult = { code: string; label: string; kind: "PERCENT" | "GIFT"; discount: number; amount: number };
 
-/** What a Spin & Win code takes off a plan or the cart. The admin checks it belongs to this mobile number. */
+/** What a Spin & Win code takes off a plan. The admin checks it belongs to this mobile number. */
 export async function checkSpinCode(input: SpinCodeInput): Promise<ActionResult<SpinCodeResult>> {
   const code = str(input.code, 40);
   const phone = str(input.phone, 20).replace(/\D/g, "");
   if (!code) return { ok: false, error: "Enter your code." };
   if (!PHONE.test(phone)) return { ok: false, error: "First enter the mobile number you use in the app. The code is linked to it." };
-  const items = input.items
-    ?.map((i) => ({ productId: Number(i.productId), qty: Math.min(50, Math.max(1, Math.round(i.qty))) }))
-    .filter((i) => Number.isInteger(i.productId));
-  return run(() => adminPost<SpinCodeResult>("/spin-wins/check", { code, phone, planId: input.planId, items }));
-}
-
-// ------------------------------------------------------------------ Marketplace
-
-export type CheckoutInput = {
-  name: string;
-  phone: string;
-  address: string;
-  items: { productId: string; qty: number }[];
-  /** Spin & Win code, already shown as applied. */
-  code?: string;
-  website?: string;
-};
-
-export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ id: number; orderNo: string; total: number }>> {
-  if (input.website) return { ok: true, data: { id: 0, orderNo: "", total: 0 } };
-  const name = input.name.trim().slice(0, 100);
-  const phone = input.phone.replace(/\D/g, "");
-  const address = input.address.trim().slice(0, 500);
-  if (!name) return { ok: false, error: "Enter your name." };
-  if (!PHONE.test(phone)) return { ok: false, error: "Enter a 10-digit Indian mobile number." };
-  if (address.length < 10) return { ok: false, error: "Enter your full delivery address with pincode." };
-  const items = input.items
-    .map((i) => ({ productId: Number(i.productId), qty: Math.min(50, Math.max(1, Math.round(i.qty))) }))
-    .filter((i) => Number.isInteger(i.productId));
-  if (!items.length) return { ok: false, error: "Your cart is empty." };
-  // Prices are always recalculated by the admin from its database.
-  return run(() =>
-    adminPost<{ id: number; orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE", code: str(input.code, 40) || undefined }),
-  );
+  return run(() => adminPost<SpinCodeResult>("/spin-wins/check", { code, phone, planId: input.planId }));
 }
 
 // ------------------------------------------------------------------ Consultation lead form
@@ -210,17 +176,6 @@ export async function startPlanPayment(form: FormData): Promise<ActionResult<{ p
   return run(async () => {
     const p = await adminPost<PublicPayment>("/payments", { phone, name, email, planId, source: "WEBSITE", code: str(form.get("code"), 40) || undefined, returnUrl: await returnUrl() });
     if (!p.payUrl) throw new AdminApiError("Online payment is not available right now. Please book a free consultation instead.", 503);
-    return { payUrl: p.payUrl };
-  });
-}
-
-/** Pays for a store order that was just placed. */
-export async function payOrderOnline(input: { orderId: number; phone: string; name: string }): Promise<ActionResult<{ payUrl: string }>> {
-  const phone = input.phone.replace(/\D/g, "");
-  if (!PHONE.test(phone) || !Number.isInteger(input.orderId)) return { ok: false, error: "Something went wrong. Please try again." };
-  return run(async () => {
-    const p = await adminPost<PublicPayment>("/payments", { phone, name: input.name.slice(0, 100), orderId: input.orderId, source: "WEBSITE", returnUrl: await returnUrl() });
-    if (!p.payUrl) throw new AdminApiError("Online payment is not available right now. We'll call you to confirm instead.", 503);
     return { payUrl: p.payUrl };
   });
 }

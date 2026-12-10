@@ -29,7 +29,7 @@ const points = [
   },
   {
     h: "Products",
-    p: "Products in our marketplace are optional and never required to follow a plan. They are not intended to diagnose, treat, cure or prevent any disease. Read the label and ask your doctor if you have a medical condition.",
+    p: "Products sold in our app's store are optional and never required to follow a plan. They are not intended to diagnose, treat, cure or prevent any disease. Read the label and ask your doctor if you have a medical condition.",
   },
   {
     h: "In an emergency",

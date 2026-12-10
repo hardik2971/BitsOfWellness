@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
       ...adminImageHost(),
     ],
   },
+  // The shop moved to its own site; old links and search results still land there.
+  async redirects() {
+    return [{ source: "/marketplace", destination: "https://marketplace-bitsofwellness.vercel.app/", permanent: false }];
+  },
   async headers() {
     return [
       {

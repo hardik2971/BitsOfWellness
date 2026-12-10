@@ -12,7 +12,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/weight-loss", 0.9],
     ["/pricing", 0.9],
     ["/programs", 0.8],
-    ["/marketplace", 0.8],
     ["/personal-training", 0.8],
     ["/fat-to-fit", 0.8],
     ["/bmi-calculator", 0.8],

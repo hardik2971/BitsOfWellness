@@ -99,7 +99,7 @@ export default function ContactPage() {
                   <select id="c-subject" name="subject" className={`${fieldClass} mt-2`} defaultValue="Diet plans">
                     <option>Diet plans</option>
                     <option>My membership</option>
-                    <option>Marketplace order</option>
+                    <option>Product order</option>
                     <option>App help</option>
                     <option>Partnerships</option>
                     <option>Something else</option>
