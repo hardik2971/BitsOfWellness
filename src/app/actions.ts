@@ -14,7 +14,7 @@ export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; 
 const PHONE = /^[6-9]\d{9}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const str = (v: FormDataEntryValue | null, max = 500) => String(v ?? "").trim().slice(0, max);
+const str = (v: FormDataEntryValue | null | undefined, max = 500) => String(v ?? "").trim().slice(0, max);
 
 /** Hidden "website" field: humans leave it empty, simple bots fill it in. */
 const isBot = (form: FormData) => str(form.get("website")) !== "";
@@ -29,6 +29,28 @@ async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   }
 }
 
+// ------------------------------------------------------------------ Spin & Win codes
+
+export type SpinCodeInput = {
+  code: string;
+  phone: string;
+  planId?: number;
+  items?: { productId: string; qty: number }[];
+};
+export type SpinCodeResult = { code: string; label: string; kind: "PERCENT" | "GIFT"; discount: number; amount: number };
+
+/** What a Spin & Win code takes off a plan or the cart. The admin checks it belongs to this mobile number. */
+export async function checkSpinCode(input: SpinCodeInput): Promise<ActionResult<SpinCodeResult>> {
+  const code = str(input.code, 40);
+  const phone = str(input.phone, 20).replace(/\D/g, "");
+  if (!code) return { ok: false, error: "Enter your code." };
+  if (!PHONE.test(phone)) return { ok: false, error: "First enter the mobile number you use in the app. The code is linked to it." };
+  const items = input.items
+    ?.map((i) => ({ productId: Number(i.productId), qty: Math.min(50, Math.max(1, Math.round(i.qty))) }))
+    .filter((i) => Number.isInteger(i.productId));
+  return run(() => adminPost<SpinCodeResult>("/spin-wins/check", { code, phone, planId: input.planId, items }));
+}
+
 // ------------------------------------------------------------------ Marketplace
 
 export type CheckoutInput = {
@@ -36,6 +58,8 @@ export type CheckoutInput = {
   phone: string;
   address: string;
   items: { productId: string; qty: number }[];
+  /** Spin & Win code, already shown as applied. */
+  code?: string;
   website?: string;
 };
 
@@ -53,7 +77,7 @@ export async function placeOrder(input: CheckoutInput): Promise<ActionResult<{ i
   if (!items.length) return { ok: false, error: "Your cart is empty." };
   // Prices are always recalculated by the admin from its database.
   return run(() =>
-    adminPost<{ id: number; orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE" }),
+    adminPost<{ id: number; orderNo: string; total: number }>("/orders", { phone, name, address, items, source: "WEBSITE", code: str(input.code, 40) || undefined }),
   );
 }
 
@@ -184,7 +208,7 @@ export async function startPlanPayment(form: FormData): Promise<ActionResult<{ p
   if (!PHONE.test(phone)) return { ok: false, error: "Enter your 10-digit mobile number." };
   if (email && !EMAIL.test(email)) return { ok: false, error: "Check your email address." };
   return run(async () => {
-    const p = await adminPost<PublicPayment>("/payments", { phone, name, email, planId, source: "WEBSITE", returnUrl: await returnUrl() });
+    const p = await adminPost<PublicPayment>("/payments", { phone, name, email, planId, source: "WEBSITE", code: str(form.get("code"), 40) || undefined, returnUrl: await returnUrl() });
     if (!p.payUrl) throw new AdminApiError("Online payment is not available right now. Please book a free consultation instead.", 503);
     return { payUrl: p.payUrl };
   });

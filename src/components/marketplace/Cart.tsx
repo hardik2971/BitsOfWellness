@@ -1,9 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { payOrderOnline, placeOrder } from "@/app/actions";
+import { payOrderOnline, placeOrder, type SpinCodeResult } from "@/app/actions";
 import type { Product } from "@/lib/products";
 import { errorClass, fieldClass, labelClass } from "@/components/tools/fields";
+import { SpinCode } from "@/components/tools/SpinCode";
 import { buttonClass } from "@/components/ui/Button";
 import { Check } from "@/components/ui/Icons";
 
@@ -112,6 +113,10 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ orderNo: string; total: number; note?: string } | null>(null);
   const [payOnline, setPayOnline] = useState(true);
+  const phone = useRef<HTMLInputElement>(null);
+  // Remembers which cart the discount was worked out for: changing the cart means applying the code again.
+  const [coupon, setCoupon] = useState<{ lines: Lines; result: SpinCodeResult } | null>(null);
+  const applied = coupon && coupon.lines === lines ? coupon.result : null;
 
   const items = useMemo(
     () =>
@@ -123,6 +128,8 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
   const count = items.reduce((n, l) => n + l.qty, 0);
   const subtotal = items.reduce((n, l) => n + l.qty * l.product.price, 0);
   const delivery = subtotal >= freeDeliveryAbove ? 0 : deliveryCharge;
+  const discount = applied?.discount ?? 0;
+  const total = subtotal - discount + delivery;
 
   const open = () => {
     setError(null);
@@ -139,6 +146,7 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
         address: String(form.get("address") ?? ""),
         website: String(form.get("website") ?? ""),
         items: items.map((l) => ({ productId: l.product.id, qty: l.qty })),
+        code: applied?.code,
       });
       if (res.ok && res.data) {
         clear();
@@ -227,9 +235,15 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                   <dt className="text-muted">Delivery</dt>
                   <dd>{delivery ? inr(delivery) : "Free"}</dd>
                 </div>
+                {applied ? (
+                  <div className="flex justify-between">
+                    <dt className="text-muted">Spin &amp; Win: {applied.label}</dt>
+                    <dd>{discount ? `− ${inr(discount)}` : "Gift added"}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between text-lg font-bold">
                   <dt>Total</dt>
-                  <dd>{inr(subtotal + delivery)}</dd>
+                  <dd>{inr(total)}</dd>
                 </div>
               </dl>
 
@@ -242,8 +256,10 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                   <div>
                     <label htmlFor={`${id}-p`} className={labelClass}>Mobile number</label>
                     <input
+                      ref={phone}
                       id={`${id}-p`}
                       name="phone"
+                      onChange={() => setCoupon(null)} // the code belongs to one mobile number
                       type="tel"
                       inputMode="numeric"
                       required
@@ -258,6 +274,11 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                     <label htmlFor={`${id}-a`} className={labelClass}>Delivery address with pincode</label>
                     <textarea id={`${id}-a`} name="address" required minLength={10} rows={3} autoComplete="street-address" className={`${fieldClass} mt-2 resize-y py-3`} />
                   </div>
+                  <SpinCode
+                    applied={applied}
+                    onChange={(result) => setCoupon(result && { lines, result })}
+                    target={() => ({ phone: phone.current?.value ?? "", items: items.map((l) => ({ productId: l.product.id, qty: l.qty })) })}
+                  />
                   <fieldset>
                     <legend className={labelClass}>How would you like to pay?</legend>
                     <div className="mt-2 grid gap-2">
@@ -285,7 +306,7 @@ function CartBar({ products, freeDeliveryAbove, deliveryCharge }: { products: Pr
                     </p>
                   ) : null}
                   <button type="submit" disabled={pending} className={buttonClass("haldi", "lg", "!shadow-none disabled:opacity-60")}>
-                    {pending ? (payOnline ? "Taking you to payment…" : "Placing order…") : `${payOnline ? "Pay" : "Place order"} · ${inr(subtotal + delivery)}`}
+                    {pending ? (payOnline ? "Taking you to payment…" : "Placing order…") : `${payOnline ? "Pay" : "Place order"} · ${inr(total)}`}
                   </button>
                   <p className="text-center text-sm text-muted">
                     {payOnline ? "Secure payment by Razorpay. You'll come back here when it's done." : "No payment needed now. Final price is confirmed by our team."}

@@ -1,21 +1,26 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { startPlanPayment } from "@/app/actions";
+import { useId, useRef, useState, useTransition } from "react";
+import { startPlanPayment, type SpinCodeResult } from "@/app/actions";
 import { buttonClass } from "@/components/ui/Button";
 import { errorClass, fieldClass, labelClass } from "./fields";
+import { SpinCode } from "./SpinCode";
 
 /** Name, mobile and email, then off to Razorpay. The admin confirms the payment and starts the plan. */
 export function PlanCheckout({ planId, price }: { planId: number; price: number }) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [applied, setApplied] = useState<SpinCodeResult | null>(null);
+  const phone = useRef<HTMLInputElement>(null);
+  const toPay = applied?.amount ?? price;
 
   return (
     <form
       action={(form) => {
         setError(null);
         form.set("planId", String(planId));
+        if (applied) form.set("code", applied.code);
         start(async () => {
           const res = await startPlanPayment(form);
           if (res.ok && res.data) window.location.href = res.data.payUrl;
@@ -35,8 +40,10 @@ export function PlanCheckout({ planId, price }: { planId: number; price: number 
             +91
           </span>
           <input
+            ref={phone}
             id={`${id}-p`}
             name="phone"
+            onChange={() => setApplied(null)} // the code belongs to one mobile number
             type="tel"
             inputMode="numeric"
             required
@@ -55,6 +62,7 @@ export function PlanCheckout({ planId, price }: { planId: number; price: number 
         </label>
         <input id={`${id}-e`} name="email" type="email" autoComplete="email" placeholder="name@example.com" className={`${fieldClass} mt-2`} />
       </div>
+      <SpinCode applied={applied} onChange={setApplied} target={() => ({ phone: phone.current?.value ?? "", planId })} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {error ? (
         <p role="alert" className={errorClass}>
@@ -62,7 +70,7 @@ export function PlanCheckout({ planId, price }: { planId: number; price: number 
         </p>
       ) : null}
       <button type="submit" disabled={pending} className={buttonClass("haldi", "lg", "w-full !shadow-none disabled:opacity-60")}>
-        {pending ? "Taking you to payment…" : `Pay ₹${price.toLocaleString("en-IN")} securely`}
+        {pending ? "Taking you to payment…" : `Pay ₹${toPay.toLocaleString("en-IN")} securely`}
       </button>
       <p className="text-center text-sm leading-6 text-muted">UPI, cards, net banking and wallets via Razorpay. You&apos;ll come back here when it&apos;s done.</p>
     </form>
